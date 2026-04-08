@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokémon Price Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080b12; --surface:#0e1420; --card:#131b2e;
+  --border:rgba(255,255,255,0.07); --border-hi:rgba(255,255,255,0.15);
+  --gold:#f5c842; --gold-dim:#b8921f; --blue:#4a8fff;
+  --red:#ff4a6b; --green:#2ecc8a; --text:#e8eaf0; --muted:#6b7591;
+  --font-hero:'Bebas Neue',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 60% 40% at 20% 10%,rgba(74,143,255,.08) 0%,transparent 60%),
+             radial-gradient(ellipse 40% 60% at 80% 80%,rgba(245,200,66,.05) 0%,transparent 60%);
+  pointer-events:none}
+header{position:sticky;top:0;z-index:100;background:rgba(8,11,18,.85);
+  backdrop-filter:blur(20px);border-bottom:1px solid var(--border);
+  padding:0 2rem;display:flex;align-items:center;gap:1.5rem;height:60px}
+.logo{font-family:var(--font-hero);font-size:1.6rem;letter-spacing:2px;
+  background:linear-gradient(135deg,var(--gold),#fff 60%,var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.header-sep{flex:1}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:500;
+  color:var(--green);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+main{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:2rem;align-items:center}
+.search-wrap{flex:1;min-width:220px;position:relative}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  width:16px;height:16px;stroke:var(--muted);fill:none}
+input[type=text],select{background:var(--surface);border:1px solid var(--border);
+  color:var(--text);border-radius:10px;font-family:var(--font-body);font-size:14px;
+  padding:10px 14px;outline:none;transition:border-color .2s}
+input[type=text]{padding-left:42px;width:100%}
+input[type=text]:focus,select:focus{border-color:var(--blue)}
+select{cursor:pointer;appearance:none;padding-right:32px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7591' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center}
+.btn-fetch{padding:10px 22px;background:var(--gold);color:#000;border:none;border-radius:10px;
+  font-family:var(--font-body);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-fetch:hover{background:#ffd95e;transform:translateY(-1px)}
+.btn-fetch:active{transform:scale(.97)}
+.btn-fetch:disabled{background:var(--muted);cursor:not-allowed;transform:none}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:2rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:1rem 1.25rem;position:relative;overflow:hidden;animation:fadeUp .4s both}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent,var(--blue))}
+.stat-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.stat-value{font-size:26px;font-family:var(--font-hero);letter-spacing:1px;color:var(--accent,var(--text))}
+.section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:1.25rem}
+.section-head h2{font-family:var(--font-hero);font-size:1.8rem;letter-spacing:2px;color:var(--text)}
+.section-head .count{font-size:12px;color:var(--muted);font-family:var(--font-mono)}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.poke-card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  overflow:hidden;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;
+  animation:fadeUp .4s both;position:relative}
+.poke-card:hover{transform:translateY(-6px) scale(1.02);border-color:var(--border-hi);
+  box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 0 1px var(--card-accent,var(--blue)) inset}
+.poke-card.in-collection{border-color:rgba(245,200,66,.35)}
+.poke-card.in-collection::before{content:'✓ Collezione';position:absolute;top:10px;left:10px;z-index:2;
+  background:var(--gold);color:#000;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px}
+.card-img-wrap{position:relative;background:linear-gradient(135deg,#1a2540,#0d1525);
+  padding:16px;display:flex;justify-content:center;min-height:160px}
+.card-img-wrap img{width:110px;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);
+  transition:transform .3s;object-fit:contain}
+.poke-card:hover .card-img-wrap img{transform:scale(1.08) rotate(-1deg)}
+.rarity-badge{position:absolute;top:10px;right:10px;font-size:9px;font-weight:600;
+  font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.5px;padding:3px 7px;border-radius:6px}
+.card-body{padding:12px 14px 14px}
+.card-number{font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-bottom:3px}
+.card-name{font-size:14px;font-weight:600;line-height:1.25;margin-bottom:4px;color:var(--text)}
+.card-set{font-size:11px;color:var(--muted);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prices-row{display:flex;gap:8px;flex-wrap:wrap}
+.price-chip{display:flex;flex-direction:column;align-items:flex-start;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;
+  padding:5px 9px;flex:1;min-width:60px}
+.price-chip-label{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:2px}
+.price-chip-val{font-size:13px;font-family:var(--font-mono);font-weight:500;color:var(--green)}
+.price-chip-val.na{color:var(--muted)}
+.card-actions{display:flex;gap:6px;margin-top:10px}
+.btn-add,.btn-detail{flex:1;padding:7px 4px;border-radius:8px;border:none;
+  font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--font-body)}
+.btn-add{background:var(--gold);color:#000}
+.btn-add:hover{background:#ffd95e}
+.btn-add.added{background:rgba(46,204,138,.2);color:var(--green);border:1px solid var(--green)}
+.btn-detail{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
+.btn-detail:hover{background:rgba(255,255,255,.1)}
+.collection-panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.5rem;margin-top:2.5rem}
+.coll-table{width:100%;border-collapse:collapse;margin-top:1rem}
+.coll-table th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);
+  padding:0 12px 12px;border-bottom:1px solid var(--border);font-weight:500}
+.coll-table td{padding:12px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle}
+.coll-table tr:last-child td{border-bottom:none}
+.coll-img{width:36px;border-radius:5px}
+.coll-name{font-weight:600;color:var(--text)}
+.coll-set{font-size:11px;color:var(--muted);margin-top:1px}
+.coll-price{font-family:var(--font-mono);color:var(--green)}
+.coll-total{font-family:var(--font-mono);font-weight:600;color:var(--gold)}
+.btn-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;
+  padding:2px 6px;border-radius:6px}
+.btn-remove:hover{color:var(--red);background:rgba(255,74,107,.1)}
+.qty-wrap{display:flex;align-items:center;gap:6px}
+.qty-btn{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);
+  background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center}
+.qty-btn:hover{background:rgba(255,255,255,.1)}
+.qty-num{font-family:var(--font-mono);font-size:13px;min-width:18px;text-align:center}
+.grand-total-row td{padding-top:16px;border-top:1px solid var(--border);
+  font-family:var(--font-hero);font-size:1.1rem;letter-spacing:1px;color:var(--gold)}
+.export-bar{display:flex;gap:8px;margin-top:1rem}
+.btn-export{padding:8px 16px;border-radius:8px;border:1px solid var(--border);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:12px;font-weight:500;
+  cursor:pointer;font-family:var(--font-body);transition:all .2s}
+.btn-export:hover{background:rgba(255,255,255,.08);border-color:var(--border-hi)}
+.loading{grid-column:1/-1;text-align:center;padding:4rem 1rem;color:var(--muted);font-size:14px}
+.spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--border);
+  border-top-color:var(--gold);animation:spin .8s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.r-common{background:rgba(107,117,145,.2);color:var(--muted)}
+.r-uncommon{background:rgba(74,143,255,.15);color:#7aaeff}
+.r-rare{background:rgba(245,200,66,.15);color:var(--gold)}
+.r-ultra{background:rgba(255,74,107,.15);color:#ff7a93}
+.r-secret{background:linear-gradient(135deg,rgba(138,43,226,.25),rgba(74,143,255,.25));color:#c084fc}
+.modal-bg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:1rem;
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-bg.open{opacity:1;pointer-events:all}
+.modal{background:var(--card);border:1px solid var(--border-hi);border-radius:20px;padding:2rem;
+  max-width:480px;width:100%;transform:scale(.95);transition:transform .25s;position:relative}
+.modal-bg.open .modal{transform:scale(1)}
+.modal-close{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.07);
+  border:none;color:var(--muted);cursor:pointer;font-size:18px;width:30px;height:30px;
+  border-radius:8px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{color:var(--text);background:rgba(255,255,255,.12)}
+.modal-img{width:140px;display:block;margin:0 auto 1.25rem;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.7)}
+.modal-name{font-family:var(--font-hero);font-size:2rem;letter-spacing:2px;text-align:center;margin-bottom:.25rem}
+.modal-set{text-align:center;color:var(--muted);font-size:13px;margin-bottom:1.5rem}
+.modal-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem}
+.modal-chip{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.modal-chip-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+.modal-chip-val{font-size:18px;font-family:var(--font-mono);font-weight:500;color:var(--green)}
+.modal-actions{display:flex;gap:10px}
+.modal-actions button{flex:1;padding:12px;border-radius:10px;border:none;font-size:14px;
+  font-weight:600;cursor:pointer;font-family:var(--font-body);transition:all .2s}
+.btn-modal-add{background:var(--gold);color:#000}
+.btn-modal-add:hover{background:#ffd95e}
+.btn-modal-pc{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)!important}
+.btn-modal-pc:hover{background:rgba(255,255,255,.1)}
+.tabs{display:flex;gap:4px;margin-bottom:1.5rem;background:var(--surface);padding:4px;
+  border-radius:12px;width:fit-content;border:1px solid var(--border)}
+.tab{padding:7px 18px;border-radius:9px;border:none;background:none;color:var(--muted);
+  cursor:pointer;font-size:13px;font-weight:500;font-family:var(--font-body);transition:all .2s}
+.tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px}
+.toast{position:fixed;bottom:24px;right:24px;z-index:300;
+  background:var(--surface);border:1px solid var(--border-hi);color:var(--text);
+  font-size:13px;font-weight:500;padding:12px 18px;border-radius:12px;
+  transform:translateY(60px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ Pokémon Price Vault</div>
+  <div class="header-sep"></div>
+  <div class="live-badge"><span class="live-dot"></span> Live prices</div>
+</header>
+
+<main>
+  <div class="controls">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Cerca carta... es. Charizard, Pikachu" />
+    </div>
+    <select id="setFilter">
+      <option value="">Tutti i set</option>
+      <option value="sv8pt5">Prismatic Evolutions</option>
+      <option value="sv8">Surging Sparks</option>
+      <option value="sv7">Stellar Crown</option>
+      <option value="sv6pt5">Shrouded Fable</option>
+      <option value="sv6">Twilight Masquerade</option>
+      <option value="sv5">Temporal Forces</option>
+      <option value="sv4pt5">Paldean Fates</option>
+      <option value="sv4">Paradox Rift</option>
+      <option value="sv3pt5">151</option>
+    </select>
+    <select id="sortBy">
+      <option value="price_desc">Prezzo ↓</option>
+      <option value="price_asc">Prezzo ↑</option>
+      <option value="name_asc">Nome A-Z</option>
+    </select>
+    <button class="btn-fetch" id="fetchBtn" onclick="fetchCards()">🔍 Cerca</button>
+  </div>
+
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-card" style="--accent:var(--blue)">
+      <div class="stat-label">Carte trovate</div>
+      <div class="stat-value" id="statFound">0</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--gold)">
+      <div class="stat-label">In collezione</div>
+      <div class="stat-value" id="statColl">0</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--green)">
+      <div class="stat-label">Valore totale</div>
+      <div class="stat-value" id="statVal">$0</div>
+    </div>
+    <div class="stat-card" style="--accent:var(--red)">
+      <div class="stat-label">Carta top</div>
+      <div class="stat-value" id="statTop">—</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('search')">Esplora</button>
+    <button class="tab" onclick="switchTab('collection')">Collezione</button>
+  </div>
+
+  <div id="tabSearch">
+    <div class="section-head">
+      <h2>Carte</h2>
+      <span class="count" id="resultCount"></span>
+    </div>
+    <div class="cards-grid" id="cardsGrid">
+      <div class="loading" style="grid-column:1/-1">Cerca una carta per iniziare 🃏</div>
+    </div>
+  </div>
+
+  <div id="tabCollection" style="display:none">
+    <div class="collection-panel">
+      <div class="section-head">
+        <h2>La mia collezione</h2>
+        <span class="count" id="collCount"></span>
+      </div>
+      <div class="export-bar">
+        <button class="btn-export" onclick="exportCSV()">⬇ Esporta CSV</button>
+        <button class="btn-export" onclick="exportJSON()">⬇ JSON</button>
+        <button class="btn-export" onclick="clearCollection()" style="color:var(--red)">✕ Svuota</button>
+      </div>
+      <div id="collectionBody"></div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <img class="modal-img" id="modalImg" src="" alt="">
+    <div class="modal-name" id="modalName"></div>
+    <div class="modal-set"  id="modalSet"></div>
+    <div class="modal-prices" id="modalPrices"></div>
+    <div class="modal-actions">
+      <button class="btn-modal-add" id="modalAddBtn" onclick="modalAdd()">+ Aggiungi alla collezione</button>
+      <button class="btn-modal-pc" onclick="openPC()">↗ PriceCharting</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──
+let allCards  = [];
+let collection = [];  // loaded from backend
+let modalCard  = null;
+
+// ── Load collection from backend on start ──
+async function loadCollection() {
+  try {
+    const res  = await fetch('/api/collection');
+    const data = await res.json();
+    collection = data.map(r => ({
+      id:       r.id,
+      name:     r.name,
+      set:      r.set_name || '',
+      number:   r.number || '',
+      img:      r.image_url || '',
+      price:    r.price_market || 0,
+      currency: r.currency || 'USD',
+      qty:      r.quantity || 1,
+    }));
+    updateStats();
+  } catch(e) {
+    console.warn('Impossibile caricare la collezione:', e);
+  }
+}
+
+// ── Fetch cards from pokemontcg.io ──
+async function fetchCards() {
+  const q     = document.getElementById('searchInput').value.trim();
+  const setId = document.getElementById('setFilter').value;
+  const sort  = document.getElementById('sortBy').value;
+  if (!q && !setId) { toast('Inserisci un nome o seleziona un set'); return; }
+
+  const btn  = document.getElementById('fetchBtn');
+  const grid = document.getElementById('cardsGrid');
+  btn.disabled = true; btn.textContent = '⏳ Caricamento...';
+  grid.innerHTML = '<div class="loading"><div class="spinner"></div>Recupero prezzi in tempo reale...</div>';
+
+  let parts = [];
+  if (q)     parts.push(`name:"${q}*"`);
+  if (setId) parts.push(`set.id:${setId}`);
+  const qs = parts.join(' ') || 'supertype:Pokémon';
+
+  try {
+    const res  = await fetch(`https://api.pokemontcg.io/v2/cards?q=${encodeURIComponent(qs)}&pageSize=40&orderBy=-set.releaseDate`);
+    const data = await res.json();
+    allCards   = sortCards(data.data || [], sort);
+    renderCards(allCards);
+    updateStats();
+    document.getElementById('statsRow').style.display = 'grid';
+  } catch(e) {
+    grid.innerHTML = `<div class="loading" style="color:var(--red)">❌ Errore di connessione.</div>`;
+  }
+  btn.disabled = false; btn.textContent = '🔍 Cerca';
+}
+
+function sortCards(cards, by) {
+  return [...cards].sort((a,b) => {
+    const pa = getMarketPrice(a)||0, pb = getMarketPrice(b)||0;
+    if (by==='price_desc') return pb-pa;
+    if (by==='price_asc')  return pa-pb;
+    if (by==='name_asc')   return a.name.localeCompare(b.name);
+    return 0;
+  });
+}
+
+function getMarketPrice(card) {
+  for (const v of Object.values(card?.tcgplayer?.prices || {}))
+    if (v?.market) return v.market;
+  return null;
+}
+
+function getPrices(card) {
+  const r = {ungraded:null,low:null,high:null};
+  for (const v of Object.values(card?.tcgplayer?.prices || {})) {
+    if (!r.ungraded && v?.market) r.ungraded = v.market;
+    if (!r.low && v?.low) r.low = v.low;
+    if (!r.high && v?.high) r.high = v.high;
+  }
+  return r;
+}
+
+function getRarityClass(rarity) {
+  if (!rarity) return 'r-common';
+  const r = rarity.toLowerCase();
+  if (r.includes('secret')||r.includes('hyper')||r.includes('rainbow')) return 'r-secret';
+  if (r.includes('ultra')||r.includes('full art')||r.includes('special')) return 'r-ultra';
+  if (r.includes('rare holo')||r.includes('double')||r.includes('v')) return 'r-rare';
+  if (r.includes('uncommon')) return 'r-uncommon';
+  return 'r-common';
+}
+
+function renderCards(cards) {
+  const grid = document.getElementById('cardsGrid');
+  document.getElementById('resultCount').textContent = `${cards.length} risultati`;
+  if (!cards.length) { grid.innerHTML='<div class="loading">Nessuna carta trovata 🔍</div>'; return; }
+  grid.innerHTML = cards.map((card,i) => {
+    const prices = getPrices(card);
+    const inColl = collection.find(c => c.id === card.id);
+    const rarCls = getRarityClass(card.rarity);
+    return `
+    <div class="poke-card ${inColl?'in-collection':''}" style="animation-delay:${Math.min(i*30,400)}ms" onclick="openModal('${card.id}')">
+      <div class="card-img-wrap">
+        <img src="${card.images?.small||''}" alt="${card.name}" loading="lazy" onerror="this.style.opacity='.3'">
+        ${card.rarity?`<span class="rarity-badge ${rarCls}">${card.rarity}</span>`:''}
+      </div>
+      <div class="card-body">
+        <div class="card-number">#${card.number||'?'} · ${card.set?.id||''}</div>
+        <div class="card-name">${card.name}</div>
+        <div class="card-set">${card.set?.name||''}</div>
+        <div class="prices-row">
+          <div class="price-chip">
+            <span class="price-chip-label">Market</span>
+            <span class="price-chip-val ${!prices.ungraded?'na':''}">${prices.ungraded?'$'+prices.ungraded.toFixed(2):'N/D'}</span>
+          </div>
+          <div class="price-chip">
+            <span class="price-chip-label">Low</span>
+            <span class="price-chip-val ${!prices.low?'na':''}">${prices.low?'$'+prices.low.toFixed(2):'—'}</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-add ${inColl?'added':''}" onclick="event.stopPropagation();quickAdd('${card.id}')">
+            ${inColl?'✓ Aggiunta':'+ Aggiungi'}
+          </button>
+          <button class="btn-detail" onclick="event.stopPropagation();openModal('${card.id}')">Dettagli</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Add to collection (backend) ──
+async function quickAdd(cardId) {
+  const card = allCards.find(c => c.id === cardId);
+  if (!card) return;
+  await addToCollection(card);
+}
+
+async function addToCollection(card) {
+  try {
+    await fetch('/api/collection', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({card_id: card.id, quantity: 1, condition: 'NM'})
+    });
+    const existing = collection.find(c => c.id === card.id);
+    if (existing) {
+      existing.qty++;
+      toast(`+1 ${card.name} (×${existing.qty})`);
+    } else {
+      const prices = getPrices(card);
+      collection.push({
+        id: card.id, name: card.name, set: card.set?.name||'',
+        number: card.number||'', img: card.images?.small||'',
+        price: prices.ungraded||0, currency:'USD', qty:1,
+      });
+      toast(`✓ ${card.name} aggiunta!`);
+    }
+    renderCards(allCards);
+    updateStats();
+  } catch(e) {
+    toast('❌ Errore salvataggio');
+  }
+}
+
+// ── Remove from collection ──
+async function removeCard(id) {
+  try {
+    await fetch(`/api/collection/${id}`, {method:'DELETE'});
+    collection = collection.filter(c => c.id !== id);
+    renderCollection();
+    renderCards(allCards);
+    updateStats();
+  } catch(e) { toast('❌ Errore rimozione'); }
+}
+
+// ── Change quantity ──
+async function changeQty(id, delta) {
+  try {
+    await fetch(`/api/collection/${id}/qty`, {
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({delta})
+    });
+    const c = collection.find(x => x.id===id);
+    if (c) c.qty = Math.max(1, c.qty+delta);
+    renderCollection();
+    updateStats();
+  } catch(e) { toast('❌ Errore'); }
+}
+
+// ── Clear collection ──
+async function clearCollection() {
+  if (!confirm('Svuotare tutta la collezione?')) return;
+  for (const c of collection) {
+    await fetch(`/api/collection/${c.id}`, {method:'DELETE'});
+  }
+  collection = [];
+  renderCollection();
+  renderCards(allCards);
+  updateStats();
+}
+
+// ── Modal ──
+function openModal(cardId) {
+  const card = allCards.find(c => c.id===cardId);
+  if (!card) return;
+  modalCard = card;
+  const prices = getPrices(card);
+  const inColl = collection.find(c => c.id===card.id);
+  document.getElementById('modalImg').src = card.images?.large||card.images?.small||'';
+  document.getElementById('modalName').textContent = card.name;
+  document.getElementById('modalSet').textContent  = `${card.set?.name||''} · #${card.number||''}`;
+  document.getElementById('modalPrices').innerHTML = `
+    <div class="modal-chip"><div class="modal-chip-label">Market</div>
+      <div class="modal-chip-val">${prices.ungraded?'$'+prices.ungraded.toFixed(2):'N/D'}</div></div>
+    <div class="modal-chip"><div class="modal-chip-label">Basso</div>
+      <div class="modal-chip-val">${prices.low?'$'+prices.low.toFixed(2):'—'}</div></div>
+    <div class="modal-chip"><div class="modal-chip-label">Alto</div>
+      <div class="modal-chip-val">${prices.high?'$'+prices.high.toFixed(2):'—'}</div></div>`;
+  document.getElementById('modalAddBtn').textContent = inColl?`✓ In collezione (×${inColl.qty})`:'+ Aggiungi alla collezione';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal(e) { if(e.target===document.getElementById('modalBg')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modalBg').classList.remove('open'); }
+async function modalAdd() { if(modalCard){await addToCollection(modalCard);openModal(modalCard.id);} }
+function openPC() {
+  if(!modalCard) return;
+  window.open(`https://www.pricecharting.com/search-products?q=${encodeURIComponent(modalCard.name)}&type=prices&broad-category=trading-cards`,'_blank');
+}
+
+// ── Collection render ──
+function renderCollection() {
+  const body = document.getElementById('collectionBody');
+  document.getElementById('collCount').textContent = `${collection.length} carte diverse`;
+  if (!collection.length) {
+    body.innerHTML='<p style="color:var(--muted);font-size:14px;margin-top:1rem;">Nessuna carta. Aggiungila dalla ricerca!</p>';
+    return;
+  }
+  const grandTotal = collection.reduce((s,c)=>s+(c.price||0)*(c.qty||1),0);
+  body.innerHTML = `
+  <table class="coll-table">
+    <thead><tr><th></th><th>Carta</th><th>Set</th><th>Quantità</th><th>Prezzo</th><th>Totale</th><th></th></tr></thead>
+    <tbody>
+      ${collection.map(c=>`
+      <tr>
+        <td><img class="coll-img" src="${c.img}" alt="${c.name}" onerror="this.style.opacity='.2'"></td>
+        <td><div class="coll-name">${c.name}</div><div class="coll-set">#${c.number}</div></td>
+        <td style="color:var(--muted);font-size:12px">${c.set}</td>
+        <td>
+          <div class="qty-wrap">
+            <button class="qty-btn" onclick="changeQty('${c.id}',-1)">−</button>
+            <span class="qty-num">${c.qty||1}</span>
+            <button class="qty-btn" onclick="changeQty('${c.id}',1)">+</button>
+          </div>
+        </td>
+        <td class="coll-price">${c.price?'$'+c.price.toFixed(2):'N/D'}</td>
+        <td class="coll-total">$${((c.price||0)*(c.qty||1)).toFixed(2)}</td>
+        <td><button class="btn-remove" onclick="removeCard('${c.id}')">✕</button></td>
+      </tr>`).join('')}
+      <tr class="grand-total-row">
+        <td colspan="5" style="text-align:right;color:var(--muted);font-size:12px">VALORE TOTALE</td>
+        <td colspan="2">$${grandTotal.toFixed(2)}</td>
+      </tr>
+    </tbody>
+  </table>`;
+}
+
+// ── Stats ──
+function updateStats() {
+  const total  = collection.reduce((s,c)=>s+(c.qty||1),0);
+  const value  = collection.reduce((s,c)=>s+(c.price||0)*(c.qty||1),0);
+  const topCard= collection.slice().sort((a,b)=>(b.price||0)-(a.price||0))[0];
+  document.getElementById('statFound').textContent = allCards.length;
+  document.getElementById('statColl').textContent  = total;
+  document.getElementById('statVal').textContent   = '$'+value.toFixed(2);
+  document.getElementById('statTop').textContent   = topCard?'$'+(topCard.price||0).toFixed(0):'—';
+}
+
+// ── Tabs ──
+function switchTab(tab) {
+  document.getElementById('tabSearch').style.display     = tab==='search'?'block':'none';
+  document.getElementById('tabCollection').style.display = tab==='collection'?'block':'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active',(i===0&&tab==='search')||(i===1&&tab==='collection'));
+  });
+  if(tab==='collection') renderCollection();
+}
+
+// ── Export ──
+function exportCSV() {
+  const rows = [['Nome','Set','Numero','Quantità','Prezzo ($)','Totale ($)']];
+  collection.forEach(c=>rows.push([c.name,c.set,c.number,c.qty||1,(c.price||0).toFixed(2),((c.price||0)*(c.qty||1)).toFixed(2)]));
+  const blob = new Blob(['\uFEFF'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='pokemon_collection.csv'; a.click();
+  toast('✓ CSV esportato!');
+}
+
+function exportJSON() {
+  const blob=new Blob([JSON.stringify(collection,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='pokemon_collection.json'; a.click();
+  toast('✓ JSON esportato!');
+}
+
+// ── Toast ──
+function toast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+document.getElementById('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')fetchCards();});
+
+// ── Init ──
+loadCollection();
+updateStats();
+</script>
+</body>
+</html>
